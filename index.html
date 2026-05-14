@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EE Reviews Analyzer — Soulsensei Insights</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --purple-mid: #a78bfa;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --green-mid: #34d399;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --slate: #1e293b;
+    --slate-mid: #475569;
+    --slate-light: #94a3b8;
+    --bg: #f8f7ff;
+    --card: #ffffff;
+    --border: #e8e4f8;
+    --radius: 16px;
+    --shadow: 0 2px 16px rgba(124,58,237,0.07);
+    --shadow-hover: 0 8px 32px rgba(124,58,237,0.13);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--slate);
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 60%, #6d28d9 100%);
+    padding: 36px 48px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='20'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+  .header-inner { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+  .header h1 { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+  .header p { color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 4px; font-weight: 300; }
+  .header-date { font-size: 0.78rem; color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 20px; white-space: nowrap; }
+
+  /* MAIN */
+  .main { max-width: 1200px; margin: 0 auto; padding: 36px 24px 0; }
+
+  /* SECTION */
+  .section { margin-bottom: 40px; }
+  .section-label {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px;
+  }
+  .section-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--purple); color: #fff;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem;
+    color: var(--slate); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    padding: 24px;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow-hover); }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .kpi-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 24px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi-card.purple::before { background: linear-gradient(90deg, var(--purple), var(--purple-mid)); }
+  .kpi-card.green::before { background: linear-gradient(90deg, var(--green), var(--green-mid)); }
+  .kpi-card.amber::before { background: linear-gradient(90deg, var(--amber), #fbbf24); }
+  .kpi-card.red::before { background: linear-gradient(90deg, var(--red), #f87171); }
+
+  .kpi-icon { font-size: 1.5rem; }
+  .kpi-num { font-family: 'Syne', sans-serif; font-size: 2.4rem; font-weight: 800; line-height: 1; }
+  .kpi-card.purple .kpi-num { color: var(--purple); }
+  .kpi-card.green .kpi-num { color: var(--green); }
+  .kpi-card.amber .kpi-num { color: var(--amber); }
+  .kpi-card.red .kpi-num { color: var(--red); }
+  .kpi-label { font-size: 0.82rem; color: var(--slate-mid); font-weight: 500; }
+
+  /* TWO COLUMNS */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* PANEL HEADER */
+  .panel-header {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 16px; padding-bottom: 10px;
+    border-bottom: 2px solid;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-header.purple { color: var(--purple); border-color: var(--purple-light); }
+  .panel-header.green { color: var(--green); border-color: var(--green-light); }
+
+  /* SEGMENTS TABLE */
+  .seg-table { width: 100%; border-collapse: collapse; }
+  .seg-table th {
+    font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--slate-light);
+    padding: 0 8px 8px; text-align: left;
+  }
+  .seg-table th:last-child, .seg-table td:last-child { text-align: right; }
+  .seg-table td { padding: 7px 8px; font-size: 0.84rem; color: var(--slate); }
+  .seg-table tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 7px; flex-shrink: 0; }
+  .seg-name { display: flex; align-items: center; }
+  .seg-count { font-weight: 700; font-family: 'Syne', sans-serif; font-size: 0.85rem; }
+  .seg-pct {
+    display: inline-block; font-size: 0.72rem; padding: 2px 8px;
+    border-radius: 12px; font-weight: 600;
+  }
+  .seg-pct.purple { background: var(--purple-light); color: var(--purple); }
+  .seg-pct.green { background: var(--green-light); color: var(--green); }
+
+  /* EMOTION BARS */
+  .emo-list { display: flex; flex-direction: column; gap: 10px; }
+  .emo-item { display: flex; flex-direction: column; gap: 4px; }
+  .emo-row { display: flex; justify-content: space-between; align-items: center; }
+  .emo-label { font-size: 0.82rem; color: var(--slate); font-weight: 500; }
+  .emo-val { font-size: 0.78rem; font-weight: 700; }
+  .emo-bar-bg { height: 7px; background: #f1f0fb; border-radius: 4px; overflow: hidden; }
+  .emo-bar { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  .emo-bar.purple { background: linear-gradient(90deg, var(--purple), var(--purple-mid)); }
+  .emo-bar.green { background: linear-gradient(90deg, var(--green), var(--green-mid)); }
+
+  /* CHART CONTAINER */
+  .chart-wrap { position: relative; height: 220px; margin-top: 8px; }
+
+  /* PAIN TABLE */
+  .pain-table { width: 100%; border-collapse: collapse; }
+  .pain-table th {
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--slate-light);
+    padding: 0 10px 10px; text-align: left;
+  }
+  .pain-table th:nth-child(2), .pain-table td:nth-child(2) { text-align: center; }
+  .pain-table th:nth-child(3), .pain-table td:nth-child(3) { text-align: right; }
+  .pain-table td { padding: 9px 10px; font-size: 0.83rem; }
+  .pain-table tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+  .pain-icon { margin-right: 8px; }
+  .badge {
+    display: inline-block; font-size: 0.7rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+  }
+  .badge.high { background: var(--red-light); color: var(--red); }
+  .badge.medium { background: var(--amber-light); color: var(--amber); }
+  .badge.low { background: var(--green-light); color: var(--green); }
+
+  .mention-num { font-weight: 700; font-family: 'Syne', sans-serif; font-size: 0.9rem; color: var(--slate); }
+
+  /* RECOMMENDATIONS */
+  .rec-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .rec-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.84rem; line-height: 1.5;
+  }
+  .rec-item.purple { background: var(--purple-light); }
+  .rec-item.green { background: var(--green-light); }
+  .rec-num {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.72rem;
+    color: #fff; margin-top: 1px;
+  }
+  .rec-num.purple { background: var(--purple); }
+  .rec-num.green { background: var(--green); }
+  .rec-bold { font-weight: 600; color: var(--slate); }
+
+  /* INSIGHTS */
+  .insight-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .insight-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 0.84rem; line-height: 1.5; color: var(--slate);
+  }
+  .check { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+  .takeaway-box {
+    margin-top: 18px; padding: 14px 16px;
+    border-radius: 12px; border-left: 4px solid;
+    font-size: 0.85rem; font-weight: 500; line-height: 1.5;
+  }
+  .takeaway-box.purple { background: var(--purple-light); border-color: var(--purple); color: var(--purple); }
+  .takeaway-box.green { background: var(--green-light); border-color: var(--green); color: var(--green); }
+  .takeaway-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+
+  /* BOTTOM LINE */
+  .bottom-line {
+    background: linear-gradient(135deg, #fef9c3 0%, #fef3c7 50%, #fff7ed 100%);
+    border: 1.5px solid #fde68a;
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    display: flex; gap: 20px; align-items: flex-start;
+  }
+  .bl-icon { font-size: 2rem; flex-shrink: 0; margin-top: 2px; }
+  .bl-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; color: #92400e; margin-bottom: 8px; }
+  .bl-text { font-size: 0.87rem; line-height: 1.7; color: #78350f; }
+  .bl-text strong { color: var(--purple); }
+  .bl-text em { color: var(--green); font-style: normal; font-weight: 600; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 4px 0 20px; }
+
+  /* FOOTNOTE */
+  .footnote { font-size: 0.72rem; color: var(--slate-light); margin-top: 10px; }
+
+  /* Responsive tweaks */
+  @media (max-width: 600px) {
+    .header { padding: 24px 20px 20px; }
+    .header h1 { font-size: 1.4rem; }
+    .main { padding: 20px 14px 0; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .bottom-line { flex-direction: column; }
+  }
+
+  /* Animate in */
+  @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: none; } }
+  .section { animation: fadeUp 0.5s ease both; }
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.1s; }
+  .section:nth-child(3) { animation-delay: 0.15s; }
+  .section:nth-child(4) { animation-delay: 0.2s; }
+  .section:nth-child(5) { animation-delay: 0.25s; }
+  .section:nth-child(6) { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>⚡ EE Reviews Analyzer</h1>
+      <p>Insights from Payer & Non-Payer Session Reviews</p>
+    </div>
+    <div class="header-date">Last Updated: 14 May 2026</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SECTION 1: OVERVIEW -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num">1</div>
+      <div class="section-title">Overview — Review & Pain Points Summary</div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card purple">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-num">27</div>
+        <div class="kpi-label">Total Payer Reviews</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-num">10</div>
+        <div class="kpi-label">Payer Pain Points</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-icon">👤</div>
+        <div class="kpi-num">6</div>
+        <div class="kpi-label">Total Non-Payer Reviews</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-num">5</div>
+        <div class="kpi-label">Non-Payer Pain Points</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: SEGMENTS & EMOTIONS -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num">2</div>
+      <div class="section-title">Payers vs Non-Payers — Segments & Emotions</div>
+    </div>
+    <div class="two-col">
+
+      <!-- PAYERS -->
+      <div class="card">
+        <div class="panel-header purple">🟣 Payers — Why They Contributed</div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
+          <div>
+            <div style="font-size:0.72rem;font-weight:600;color:var(--slate-light);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Key Segments</div>
+            <table class="seg-table">
+              <thead><tr><th>Segment</th><th>N</th><th>%</th></tr></thead>
+              <tbody id="payer-segs"></tbody>
+            </table>
+            <p class="footnote" style="margin-top:8px;">*Some users cited multiple reasons</p>
+          </div>
+          <div>
+            <div style="font-size:0.72rem;font-weight:600;color:var(--slate-light);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Emotions Driving Contributions</div>
+            <div class="emo-list" id="payer-emos"></div>
+            <div style="margin-top:16px;"><div class="chart-wrap"><canvas id="payerDonut"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NON-PAYERS -->
+      <div class="card">
+        <div class="panel-header green">🟢 Non-Payers — Why They Clicked but Didn't Pay</div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
+          <div>
+            <div style="font-size:0.72rem;font-weight:600;color:var(--slate-light);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Key Segments</div>
+            <table class="seg-table">
+              <thead><tr><th>Segment</th><th>N</th><th>%</th></tr></thead>
+              <tbody id="nonpayer-segs"></tbody>
+            </table>
+            <p class="footnote" style="margin-top:8px;">*Multiple reasons possible per user</p>
+          </div>
+          <div>
+            <div style="font-size:0.72rem;font-weight:600;color:var(--slate-light);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Behavior Patterns</div>
+            <div class="emo-list" id="nonpayer-emos"></div>
+            <div style="margin-top:16px;"><div class="chart-wrap"><canvas id="nonPayerDonut"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: PAIN POINTS -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num">3</div>
+      <div class="section-title">Pain Points & Friction</div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="panel-header purple">🟣 Payers — Top Pain Points & Friction</div>
+        <table class="pain-table">
+          <thead><tr><th>Pain Point</th><th>Mentions</th><th>Impact</th></tr></thead>
+          <tbody id="payer-pain"></tbody>
+        </table>
+        <p class="footnote" style="margin-top:10px;">*Multiple pain points mentioned by some users</p>
+      </div>
+      <div class="card">
+        <div class="panel-header green">🟢 Non-Payers — Top Friction Points</div>
+        <table class="pain-table">
+          <thead><tr><th>Pain Point</th><th>Mentions</th><th>Impact</th></tr></thead>
+          <tbody id="nonpayer-pain"></tbody>
+        </table>
+        <p class="footnote" style="margin-top:10px;">*Multiple friction points possible per user</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: RECOMMENDATIONS -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num">4</div>
+      <div class="section-title">Product Recommendations</div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="panel-header purple">🟣 Payers — Recommendations</div>
+        <ul class="rec-list" id="payer-recs"></ul>
+      </div>
+      <div class="card">
+        <div class="panel-header green">🟢 Non-Payers — Recommendations</div>
+        <ul class="rec-list" id="nonpayer-recs"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: INSIGHTS -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num">5</div>
+      <div class="section-title">Insights & Key Takeaways</div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="panel-header purple">🟣 Payers — Insights</div>
+        <ul class="insight-list" id="payer-insights"></ul>
+        <div class="takeaway-box purple">
+          <div class="takeaway-title">⭐ Key Takeaway</div>
+          Emotional impact + Trust in the leader + Shared spiritual values = Contribution
+        </div>
+      </div>
+      <div class="card">
+        <div class="panel-header green">🟢 Non-Payers — Insights</div>
+        <ul class="insight-list" id="nonpayer-insights"></ul>
+        <div class="takeaway-box green">
+          <div class="takeaway-title">⭐ Key Takeaway</div>
+          Awareness + Convenience + Clear intent = Conversion
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: BOTTOM LINE -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num">6</div>
+      <div class="section-title">Bottom Line</div>
+    </div>
+    <div class="bottom-line">
+      <div class="bl-icon">💡</div>
+      <div>
+        <div class="bl-title">EXECUTIVE SUMMARY</div>
+        <div class="bl-text">
+          Users contribute when they feel <strong>genuinely transformed, emotionally moved, or spiritually aligned</strong> with the session and leader. Relief, calm, and gratitude are the strongest conversion signals — not persuasion or prompts.<br><br>
+          Non-payers aren't resistant — they're <strong>unready or unaware</strong>. Most clicked EE out of curiosity or were too engaged to break focus. Payment friction (no UPI/wallet options) and unclear EE purpose are the top conversion blockers.<br><br>
+          To increase contributions: <strong>reduce UI friction</strong>, <em>set clear EE expectations before sessions</em>, <strong>simplify payment options</strong>, and make EE feel like a natural, voluntary act of gratitude — not a transactional prompt.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+
+const payerSegments = [
+  { label: "Relief & Healing", count: 7, color: "#7c3aed" },
+  { label: "Calm & Relaxation", count: 5, color: "#a78bfa" },
+  { label: "Trusted Leader / Guided Well", count: 4, color: "#6d28d9" },
+  { label: "Gratitude / Give Back", count: 4, color: "#8b5cf6" },
+  { label: "Aligned Values / Gurudakshina", count: 3, color: "#c4b5fd" },
+  { label: "Session Exceeded Expectations", count: 2, color: "#ddd6fe" },
+  { label: "Instinct / No Specific Reason", count: 2, color: "#ede9fe" },
+];
+const payerTotal = payerSegments.reduce((s,x) => s+x.count, 0);
+
+const payerEmotions = [
+  { label: "Gratitude", val: 17, max: 20, color: "purple" },
+  { label: "Calm & Relief", val: 13, max: 20, color: "purple" },
+  { label: "Connection & Trust", val: 11, max: 20, color: "purple" },
+  { label: "Happiness", val: 7, max: 20, color: "purple" },
+  { label: "Inspired / Moved", val: 6, max: 20, color: "purple" },
+  { label: "No Specific Emotion", val: 3, max: 20, color: "purple" },
+];
+
+const nonPayerSegments = [
+  { label: "Too Engaged / Didn't Want to Break Focus", count: 1, color: "#059669" },
+  { label: "Curiosity — Exploring Feature", count: 1, color: "#34d399" },
+  { label: "New User / First Time on EE", count: 1, color: "#6ee7b7" },
+  { label: "No Online Payment App Available", count: 1, color: "#a7f3d0" },
+  { label: "Understood as Optional Donation", count: 1, color: "#d1fae5" },
+  { label: "Explored but Didn't Understand What EE Was", count: 1, color: "#bbf7d0" },
+];
+const npTotal = nonPayerSegments.reduce((s,x) => s+x.count, 0);
+
+const nonPayerEmotions = [
+  { label: "Curiosity", val: 2, max: 6, color: "green" },
+  { label: "Engagement (in-session focus)", val: 1, max: 6, color: "green" },
+  { label: "Confusion / Misunderstanding", val: 3, max: 6, color: "green" },
+  { label: "Neutral / Exploring", val: 2, max: 6, color: "green" },
+];
+
+const payerPain = [
+  { icon: "🖥️", label: "EE feature overlaps & blocks screen content", mentions: 8, impact: "high" },
+  { icon: "🎙️", label: "Couldn't unmute to ask questions in session", mentions: 5, impact: "high" },
+  { icon: "📋", label: "Content too generic — not deep enough", mentions: 4, impact: "medium" },
+  { icon: "🔗", label: "Technical issues (app links / mobile not working)", mentions: 3, impact: "medium" },
+  { icon: "🔊", label: "Audio/sync issues in sound healing sessions", mentions: 2, impact: "medium" },
+  { icon: "💳", label: "Payment confusion / accidental contribution", mentions: 2, impact: "high" },
+  { icon: "🔒", label: "Privacy — asked to share personal details publicly", mentions: 1, impact: "medium" },
+  { icon: "💬", label: "Chat window hard to use on laptop", mentions: 1, impact: "medium" },
+];
+
+const nonPayerPain = [
+  { icon: "🧘", label: "Got deeply engaged — didn't want distraction", mentions: 1, impact: "medium" },
+  { icon: "💳", label: "No online payment app / payment method", mentions: 1, impact: "high" },
+  { icon: "❓", label: "EE purpose unclear — mistaken for donation", mentions: 2, impact: "high" },
+  { icon: "🔍", label: "Clicked out of curiosity only — no intent to pay", mentions: 1, impact: "low" },
+  { icon: "🌀", label: "Explored EE for the first time but had no idea what it was", mentions: 1, impact: "high" },
+];
+
+const payerRecs = [
+  { title: "Fix EE button placement", body: "Ensure it doesn't overlap or obscure session content, especially on laptops." },
+  { title: "Enable structured Q&A", body: "Let users unmute or submit written questions smoothly without interrupting the session." },
+  { title: "Deepen session content", body: "Go beyond surface-level information — add unique insights leaders can't Google." },
+  { title: "Set clear session expectations", body: "Use descriptive titles and pre-session briefs so users know what they'll experience." },
+  { title: "Fix technical issues", body: "Resolve app link failures and mobile access problems urgently." },
+  { title: "Improve audio quality", body: "Sync audio and video properly in sound healing and guided meditation sessions." },
+  { title: "Clarify payment flow", body: "Prevent accidental contributions with a clear confirmation step." },
+  { title: "Respect privacy", body: "Never ask for personal or astrological details in public group settings without consent." },
+];
+
+const nonPayerRecs = [
+  { title: "Explain EE clearly upfront", body: "Add a simple 1-liner before sessions: 'EE = voluntary energy exchange to support the community.'" },
+  { title: "Highlight it as optional", body: "Remove any perception of obligation — reinforce that contribution is entirely voluntary." },
+  { title: "Add multiple payment options", body: "Support UPI, cards, and wallets so no user is blocked by a missing payment method." },
+  { title: "Post-session nudge", body: "Show EE contribution option after the session when gratitude is highest — not mid-session." },
+  { title: "Create a quick EE onboarding", body: "A 5-second explainer for new users who click EE for the first time." },
+  { title: "Make EE visible but subtle", body: "It should be easy to find without distracting engaged users." },
+  { title: "Reinforce community value", body: "Show users how their contributions support the platform and future sessions." },
+];
+
+const payerInsights = [
+  "Users contribute when they feel genuinely healed, transformed, or deeply relaxed — emotional resonance is the #1 driver.",
+  "Leader authenticity and warmth build trust faster than content quality alone.",
+  "The 'give and take' philosophy resonates especially with users who practice yoga, healing, or spiritual modalities.",
+  "Gratitude triggered by felt relief drives spontaneous, unplanned contributions.",
+  "Technical friction (EE overlap, audio sync) erodes satisfaction even for users who genuinely liked the session.",
+];
+
+const nonPayerInsights = [
+  "Non-payers aren't disengaged — many are curious explorers or session-absorbed users who simply lost the moment.",
+  "Lack of payment app availability is a hard blocker, not a soft resistance.",
+  "EE's purpose isn't self-evident to new users — 'donation vs. exchange' confusion is common.",
+  "Users who get absorbed in session content push EE to 'later' and don't return to it.",
+  "Some first-time EE explorers leave without any understanding of what it is — the feature itself needs an in-place explanation.",
+  "Onboarding clarity and post-session prompts are the most direct levers for conversion.",
+];
+
+// ─── RENDER HELPERS ────────────────────────────────────────────────────────────
+
+function renderSegTable(tbodyId, segs, total, colorClass) {
+  const tb = document.getElementById(tbodyId);
+  segs.forEach(s => {
+    const pct = Math.round((s.count / total) * 100);
+    tb.innerHTML += `<tr>
+      <td><span class="seg-name"><span class="dot" style="background:${s.color}"></span>${s.label}</span></td>
+      <td><span class="seg-count">${s.count}</span></td>
+      <td><span class="seg-pct ${colorClass}">${pct}%</span></td>
+    </tr>`;
+  });
+}
+
+function renderEmoList(listId, emos) {
+  const el = document.getElementById(listId);
+  emos.forEach(e => {
+    const pct = Math.round((e.val / e.max) * 100);
+    el.innerHTML += `<div class="emo-item">
+      <div class="emo-row">
+        <span class="emo-label">${e.label}</span>
+        <span class="emo-val" style="color: var(--${e.color})">${e.val}</span>
+      </div>
+      <div class="emo-bar-bg"><div class="emo-bar ${e.color}" style="width:${pct}%"></div></div>
+    </div>`;
+  });
+}
+
+function renderPainTable(tbodyId, pains) {
+  const tb = document.getElementById(tbodyId);
+  pains.forEach(p => {
+    tb.innerHTML += `<tr>
+      <td><span class="pain-icon">${p.icon}</span>${p.label}</td>
+      <td><span class="mention-num">${p.mentions}</span></td>
+      <td><span class="badge ${p.impact}">${p.impact.charAt(0).toUpperCase()+p.impact.slice(1)}</span></td>
+    </tr>`;
+  });
+}
+
+function renderRecList(listId, recs, colorClass) {
+  const ul = document.getElementById(listId);
+  recs.forEach((r, i) => {
+    ul.innerHTML += `<li class="rec-item ${colorClass}">
+      <div class="rec-num ${colorClass}">${i+1}</div>
+      <div><span class="rec-bold">${r.title}</span> — ${r.body}</div>
+    </li>`;
+  });
+}
+
+function renderInsightList(listId, items) {
+  const ul = document.getElementById(listId);
+  items.forEach(item => {
+    ul.innerHTML += `<li class="insight-item"><span class="check">✅</span>${item}</li>`;
+  });
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────────────────────
+
+function makeDonut(canvasId, segs) {
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: segs.map(s => s.label),
+      datasets: [{
+        data: segs.map(s => s.count),
+        backgroundColor: segs.map(s => s.color),
+        borderWidth: 2,
+        borderColor: '#fff',
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      cutout: '65%',
+      plugins: {
+        legend: {
+          display: false,
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${ctx.raw}`
+          }
+        }
+      },
+      animation: { duration: 900, easing: 'easeInOutQuart' }
+    }
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+renderSegTable('payer-segs', payerSegments, payerTotal, 'purple');
+renderSegTable('nonpayer-segs', nonPayerSegments, npTotal, 'green');
+renderEmoList('payer-emos', payerEmotions);
+renderEmoList('nonpayer-emos', nonPayerEmotions);
+renderPainTable('payer-pain', payerPain);
+renderPainTable('nonpayer-pain', nonPayerPain);
+renderRecList('payer-recs', payerRecs, 'purple');
+renderRecList('nonpayer-recs', nonPayerRecs, 'green');
+renderInsightList('payer-insights', payerInsights);
+renderInsightList('nonpayer-insights', nonPayerInsights);
+makeDonut('payerDonut', payerSegments);
+makeDonut('nonPayerDonut', nonPayerSegments);
+</script>
+</body>
+</html>
